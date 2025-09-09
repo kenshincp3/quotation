@@ -1,0 +1,788 @@
+<!doctype html>
+<html lang="ja">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>概算見積もりシュミレーター｜デモ見積フォーム</title>
+    <meta name="description" content="15秒で“概算”。透明な内訳表示で、取りこぼしをゼロへ。受託拡張に対応するデモ見積フォーム。" />
+    <style>
+      :root {
+        --bg: #FFFFFF;         /* 背景（白） */
+        --bg-2: #F7F9FC;       /* セクション淡色 */
+        --surface: #FFFFFF;     /* カード */
+        --border: #E5EAF3;      /* 枠線 */
+        --text: #0F1220;        /* 文字（濃色） */
+        --muted: #5A6B87;       /* 補助文字 */
+        --accent: #6EA8FF;      /* Indigo */
+        --accent-2: #8AF0D4;    /* Seafoam */
+        --warn: #FFD167;        /* 注意 */
+        --error: #FF8A8A;
+        --ok: #66E6A4;
+        --radius: 14px;
+        --radius-lg: 18px;
+        --shadow: 0 10px 30px rgba(0,0,0,0.12);
+        --shadow-soft: 0 6px 18px rgba(0,0,0,0.08);
+        --focus: 0 0 0 3px rgba(110,168,255,0.35);
+      }
+
+      html, body { height: 100%; }
+      body {
+        margin: 0;
+        font-family: system-ui, -apple-system, Segoe UI, Roboto, Noto Sans JP, Helvetica, Arial, "Apple Color Emoji", "Segoe UI Emoji";
+        background: var(--bg);
+        color: var(--text);
+        -webkit-font-smoothing: antialiased;
+        -moz-osx-font-smoothing: grayscale;
+      }
+      .container { max-width: 1200px; margin: 0 auto; padding: 24px; }
+      header.hero { margin: 12px 0 18px; }
+      header.hero h1 { margin: 0 0 6px; font-size: 28px; letter-spacing: 0.2px; }
+      header.hero p { margin: 0; color: var(--muted); }
+
+      .grid { display: grid; grid-template-columns: minmax(0,1.3fr) minmax(0,0.7fr); gap: 18px; }
+      @media (max-width: 960px) { .grid { grid-template-columns: 1fr; } }
+
+      .card {
+        background: var(--surface);
+        border: 1px solid var(--border);
+        border-radius: var(--radius);
+        box-shadow: var(--shadow-soft);
+        backdrop-filter: saturate(120%) blur(6px);
+      }
+      .card .card-header { padding: 18px 18px 8px; border-bottom: 1px solid var(--border); }
+      .card .card-body { padding: 14px; }
+      .card h2 { font-size: 18px; margin: 0; letter-spacing: 0.2px; }
+      .card h3 { font-size: 15px; margin: 14px 0 6px; color: var(--muted); font-weight: 600; }
+
+      /* Form */
+      form#quoteForm { display: block; }
+      .field { margin-bottom: 8px; }
+      .field.inline { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; align-items: start; }
+      .field.inline-3 { display: grid; grid-template-columns: repeat(auto-fit, minmax(220px, 1fr)); gap: 14px; }
+      .field.inline > div, .row > .field { min-width: 0; }
+      @media (max-width: 720px) { .field.inline-3 { grid-template-columns: 1fr; } }
+      label { display: inline-block; margin-bottom: 4px; font-size: 13px; color: var(--muted); }
+      .help { display: block; font-size: 12px; color: var(--muted); margin-top: 4px; }
+      input[type="text"], input[type="number"], input[type="email"], input[type="tel"], input[type="datetime-local"], select, textarea {
+        width: 100%;
+        padding: 8px 10px;
+        border-radius: 10px;
+        border: 1px solid var(--border);
+        background: #FFFFFF;
+        color: var(--text);
+        outline: none;
+        box-sizing: border-box;
+        max-width: 100%;
+        transition: border-color 120ms ease, box-shadow 120ms ease, background 120ms ease;
+      }
+      input[type="text"], input[type="number"], input[type="email"], input[type="tel"], input[type="datetime-local"], select { height: 36px; line-height: 1.2; font-size: 14px; min-width: 0; }
+      input[type="file"] { height: 34px; padding: 6px 10px; font-size: 12px; box-sizing: border-box; max-width: 100%; }
+      input:focus, select:focus, textarea:focus { border-color: var(--accent); box-shadow: var(--focus); }
+      input::placeholder, textarea::placeholder { color: #8A91A8; }
+      fieldset { border: 1px dashed var(--border); border-radius: 12px; padding: 10px 12px 12px; }
+      fieldset legend { padding: 0 6px; color: var(--muted); font-size: 12px; }
+
+      .chips { display: flex; gap: 8px; flex-wrap: wrap; }
+      .chip { padding: 6px 10px; border-radius: 999px; background: #F3F6FB; border: 1px solid var(--border); font-size: 12px; color: var(--muted); }
+
+      .btn { appearance: none; border: none; padding: 12px 16px; border-radius: 12px; font-weight: 600; cursor: pointer; transition: transform 80ms ease, opacity 120ms ease, background 120ms ease; }
+      .btn:active { transform: translateY(1px); }
+      .btn-primary { background: var(--accent); color: #0B1220; }
+      .btn-secondary { background: #F3F6FB; color: var(--text); border: 1px solid var(--border); }
+      .btn-ghost { background: transparent; color: var(--text); border: 1px solid var(--border); }
+      .btn-full { width: 100%; }
+
+      .row { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; align-items: start; }
+      @media (max-width: 960px) { .row { grid-template-columns: 1fr; } }
+
+      /* Summary */
+      .summary { position: sticky; top: 14px; }
+      .progress { height: 8px; background: rgba(0,0,0,0.06); border-radius: 999px; overflow: hidden; }
+      .progress > span { display: block; height: 100%; width: 0%; background: linear-gradient(90deg, var(--accent), #9BC2FF); transition: width 240ms ease; }
+      .kpis { display: flex; gap: 8px; flex-wrap: wrap; margin-top: 10px; }
+      .kpi { font-size: 12px; color: var(--muted); border: 1px solid var(--border); padding: 6px 8px; border-radius: 8px; }
+      .level-pill { display:inline-block; padding: 6px 10px; border-radius: 999px; font-size: 12px; border:1px solid var(--border); background: #F7FAFF; }
+      .level-A { color: #0B1220; background: var(--ok); border-color: transparent; }
+      .level-B { color: #0B1220; background: #FFC676; border-color: transparent; }
+      .level-C { color: #0B1220; background: #FF8A8A; border-color: transparent; }
+
+      .breakdown { list-style: none; margin: 12px 0; padding: 0; }
+      .breakdown li { display: flex; justify-content: space-between; align-items: center; padding: 6px 0; border-bottom: 1px dashed var(--border); font-size: 14px; }
+      .breakdown li small { color: var(--muted); }
+      .total { display: flex; justify-content: space-between; align-items: baseline; margin-top: 6px; padding-top: 10px; border-top: 1px solid var(--border); }
+      .total .amount { font-size: 24px; font-weight: 800; letter-spacing: 0.2px; }
+      .note { color: var(--muted); font-size: 12px; margin-top: 8px; }
+
+      /* Photo preview */
+      .photos { display:flex; gap:8px; flex-wrap:wrap; margin-top:8px; }
+      .thumb { width:64px; height:64px; border-radius:8px; overflow:hidden; border:1px solid var(--border); background: #F8FAFC; display:flex; align-items:center; justify-content:center; }
+      .thumb img { width:100%; height:100%; object-fit:cover; }
+
+      /* Sticky mobile bar */
+      .mobile-bar { position: fixed; left: 0; right:0; bottom: 0; background: rgba(255,255,255,0.96); backdrop-filter: blur(8px); border-top: 1px solid var(--border); display: none; padding: 10px 14px; align-items: center; gap: 10px; }
+      .mobile-bar .bar-amount { font-weight: 800; font-size: 18px; }
+      .mobile-bar .bar-level { margin-left: auto; }
+      @media (max-width: 960px) { .mobile-bar { display: flex; } .summary { display: none; } }
+
+      .muted { color: var(--muted); }
+      .warning { color: #0B1220; background: var(--warn); border-radius: 8px; padding: 6px 10px; display:inline-block; font-weight:600; }
+    </style>
+  </head>
+  <body>
+    <div class="container">
+      <header class="hero" aria-label="見積フォーム">
+        <h1>概算見積もりシュミレーター</h1>
+      </header>
+
+      <div class="grid">
+        <!-- Form side -->
+        <section class="card" aria-labelledby="formTitle">
+          <div class="card-header">
+            <h2 id="formTitle">見積フォーム（デモ）</h2>
+          </div>
+          <div class="card-body">
+            <form id="quoteForm">
+              <!-- Service + Property -->
+              <div class="field inline">
+                <div>
+                  <label for="service">サービス（カテゴリ）</label>
+                  <select id="service" name="service" required>
+                    <option value="">選択してください</option>
+                    <option value="hachi">ハチ駆除</option>
+                    <option value="goki">ゴキブリ駆除</option>
+                    <option value="shiroari">シロアリ（予防・駆除）</option>
+                  </select>
+                  <span class="help">受託開発でカテゴリ追加に対応します</span>
+                </div>
+                <div>
+                  <label for="propertyType">用途/建物</label>
+                  <select id="propertyType" name="propertyType" required>
+                    <option value="">選択してください</option>
+                    <option value="住宅">住宅</option>
+                    <option value="飲食">飲食</option>
+                    <option value="オフィス">オフィス</option>
+                    <option value="工場">工場</option>
+                    <option value="施設">施設</option>
+                  </select>
+                  <span class="help">用途により基準や工程が異なります</span>
+                </div>
+              </div>
+
+              <!-- Time + Distance -->
+              <div class="field inline">
+                <div>
+                  <label for="timeBand">時間帯</label>
+                  <select id="timeBand" name="timeBand" required>
+                    <option value="通常">通常 (08–22)</option>
+                    <option value="早朝">早朝 (05–08)</option>
+                    <option value="夜間">夜間 (22–05)</option>
+                  </select>
+                </div>
+                <div>
+                  <label for="distanceKm">距離（km）</label>
+                  <input id="distanceKm" name="distanceKm" type="number" min="0" max="300" step="1" placeholder="例：12" value="0" required />
+                  <span class="help">デモでは手入力。本番は住所から自動計算</span>
+                </div>
+              </div>
+
+              <!-- Address / Datetime (optional) -->
+              <div class="field inline">
+                <div>
+                  <label for="address">住所（市区町村）<span class="muted">（任意）</span></label>
+                  <input id="address" name="address" type="text" placeholder="例：大阪市中央区" />
+                </div>
+                <div>
+                  <label for="preferredDatetime">希望日時<span class="muted">（任意）</span></label>
+                  <input id="preferredDatetime" name="preferredDatetime" type="datetime-local" />
+                </div>
+              </div>
+
+              <!-- Category specific mount point -->
+              <div id="categoryFields"></div>
+
+              <!-- Photos (optional) -->
+              <div class="field">
+                <label for="photos">写真アップロード <span class="muted">（任意・複数可）</span></label>
+                <input id="photos" type="file" accept="image/*" multiple />
+                <div id="photoPreview" class="photos" aria-live="polite" aria-atomic="true"></div>
+                <span class="help">B/C判定時は写真で精度が上がります（ローカル表示のみ）</span>
+              </div>
+
+              <!-- Customer minimal -->
+              <h3>連絡先（最小）</h3>
+              <div class="row">
+                <div class="field">
+                  <label for="name">お名前</label>
+                  <input id="name" name="name" type="text" placeholder="山田 太郎" required />
+                </div>
+                <div class="field">
+                  <label for="tel">電話番号</label>
+                  <input id="tel" name="tel" type="tel" placeholder="090-xxxx-xxxx" required />
+                </div>
+              </div>
+              <div class="field">
+                <label for="email">メール</label>
+                <input id="email" name="email" type="email" placeholder="name@example.com" required />
+              </div>
+
+              
+            </form>
+          </div>
+        </section>
+
+        <!-- Summary side -->
+        <aside class="card summary" aria-labelledby="summaryTitle">
+          <div class="card-header">
+            <h2 id="summaryTitle">見積サマリ</h2>
+          </div>
+          <div class="card-body">
+            <div style="margin-bottom:14px;">
+              <div class="progress" aria-label="入力進捗"><span id="progressBar"></span></div>
+            </div>
+
+            <div style="display:flex; align-items:center; gap:8px; margin: 6px 0 4px;">
+              <strong>見積タイプ</strong>
+              <span id="levelPill" class="level-pill">—</span>
+            </div>
+
+            <ul id="breakdown" class="breakdown" aria-live="polite" aria-atomic="false"></ul>
+
+            <div class="total">
+              <div>
+                <div class="muted" id="totalLabel">総額（税込）</div>
+                <div class="amount" id="totalAmount">—</div>
+              </div>
+              <button id="ctaPrimary" class="btn btn-primary">—</button>
+            </div>
+
+            <div style="margin-top:8px; display:flex; gap:8px;">
+              <button id="ctaSecondary" class="btn btn-secondary btn-full">—</button>
+            </div>
+
+            <p class="note" id="noteText">追加が発生する可能性：7m以上高所／壁内・屋根裏の困難作業／想定外の複数巣。</p>
+          </div>
+        </aside>
+      </div>
+    </div>
+
+    <!-- Mobile sticky bar -->
+    <div class="mobile-bar" role="region" aria-label="モバイル見積サマリ">
+      <span id="barLabel" class="muted">総額（税込）</span>
+      <span id="barAmount" class="bar-amount">—</span>
+      <span id="barLevel" class="bar-level level-pill">—</span>
+      <button id="barCta" class="btn btn-primary" style="margin-left:auto;">—</button>
+    </div>
+
+    <script>
+      // Utilities
+      const fmtJPY = (n) => new Intl.NumberFormat('ja-JP', { style: 'currency', currency: 'JPY', maximumFractionDigits: 0 }).format(Math.round(n || 0));
+      const clamp = (v, min, max) => Math.max(min, Math.min(max, v));
+
+      // Config (extensible)
+      const COMMON = {
+        timeBandMultiplier: { '通常': 1.00, '早朝': 1.15, '夜間': 1.30 },
+        propertyMultiplier: { '住宅': 1.00, '飲食': 1.20, 'オフィス': 1.10, '工場': 1.10, '施設': 1.10 },
+        distanceRatePerKm: 200, // 片道×km
+        taxRate: 0.10
+      };
+
+      const CATEGORIES = {
+        hachi: {
+          label: 'ハチ駆除',
+          minFee: 15000,
+          fields: [
+            { id:'species', label:'種類', type:'select', required:true, options:[
+              { label:'アシナガバチ', value:'ashina', base:15000 },
+              { label:'ミツバチ', value:'mitsu', base:22000 },
+              { label:'スズメバチ', value:'suzume', base:35000 }
+            ]},
+            { id:'height_m', label:'巣の高さ（m）', type:'number', min:0, max:20, step:0.1, required:true },
+            { id:'location', label:'場所', type:'select', required:true, options:[
+              { label:'屋外（軒下・庭木）', value:'outdoor', add:0 },
+              { label:'屋内（天井裏）', value:'indoor', add:8000 },
+              { label:'壁内/換気口内', value:'inwall', add:12000 }
+            ]},
+            { id:'nests', label:'巣の数', type:'number', min:1, max:10, step:1, required:true, placeholder:'1' },
+          ],
+          options: [
+            { id:'same_day', label:'即日枠', price:5000 },
+            { id:'warranty_30', label:'再訪保証30日', price:10000 }
+          ],
+          calc(inputs, common) {
+            const species = inputs.species || 'ashina';
+            const speciesBase = { ashina:15000, mitsu:22000, suzume:35000 }[species] || 15000;
+            const h = parseFloat(inputs.height_m||0);
+            const heightAdd = (h > 7) ? 25000 : (h > 3 ? 10000 : 0);
+            const locAdd = { outdoor:0, indoor:8000, inwall:12000 }[inputs.location||'outdoor'] || 0;
+            const nests = clamp(parseInt(inputs.nests||1,10)||1,1,100);
+            const addNests = Math.max(0, nests - 1) * 8000;
+
+            let subtotal = speciesBase + heightAdd + locAdd + addNests;
+
+            // Common multipliers
+            const propMul = common.propertyMultiplier[inputs.propertyType] || 1;
+            const timeMul = common.timeBandMultiplier[inputs.timeBand] || 1;
+            subtotal = subtotal * propMul * timeMul;
+
+            // Distance as fixed add
+            const distance = Math.max(0, parseFloat(inputs.distanceKm||0));
+            const distanceFee = distance * common.distanceRatePerKm;
+
+            // Options
+            let optionsFee = 0;
+            if (inputs.opt_same_day) optionsFee += 5000;
+            if (inputs.opt_warranty_30) optionsFee += 10000;
+
+            let preMin = subtotal + distanceFee + optionsFee;
+            preMin = Math.max(preMin, this.minFee);
+
+            const tax = Math.round(preMin * common.taxRate);
+            const total = preMin + tax;
+
+            // Level
+            const lvl = (inputs.location==='outdoor' && h < 7 && nests===1) ? 'A' : ((h>=7 || inputs.location==='inwall') ? 'C' : 'B');
+
+            return {
+              level: lvl,
+              subtotal: preMin - tax,
+              tax, total,
+              distanceFee, optionsFee,
+              breakdown: [
+                { label:`基本（${{ashina:'アシナガ',mitsu:'ミツバチ',suzume:'スズメ'}[species]}）`, amount: speciesBase },
+                (heightAdd?{ label:`高さ加算（${h>7?'7m+':'3–7m'}）`, amount: heightAdd }:null),
+                (locAdd?{ label:'場所加算', amount: locAdd }:null),
+                (addNests?{ label:`追加巣 × ${nests-1}`, amount: addNests }:null),
+                { label:`用途倍率 ×${propMul.toFixed(2)}`, multiplier: propMul },
+                { label:`時間帯倍率 ×${timeMul.toFixed(2)}`, multiplier: timeMul },
+                (distanceFee?{ label:`出張費（${distance}km）`, amount: distanceFee }:null),
+                (optionsFee?{ label:'オプション', amount: optionsFee }:null),
+                { label:'税込（10%）', amount: tax }
+              ].filter(Boolean),
+              range: null
+            };
+          }
+        },
+        goki: {
+          label: 'ゴキブリ駆除',
+          minFee: 25000,
+          fields: [
+            { id:'area_m2', label:'対象面積（㎡）', type:'number', min:10, max:2000, step:1, required:true, placeholder:'80' },
+            { id:'severity', label:'被害度', type:'select', required:true, options:[
+              { label:'軽', value:'light', mul:1.0 },
+              { label:'中', value:'mid', mul:1.3 },
+              { label:'重', value:'heavy', mul:1.6 }
+            ]},
+            { id:'care', label:'薬剤配慮', type:'select', required:true, options:[
+              { label:'なし', value:'none' },
+              { label:'あり（乳幼児/ペット/アレルギー）', value:'yes' }
+            ]}
+          ],
+          options: [
+            { id:'warranty_30', label:'再訪保証30日', price:10000 },
+            { id:'warranty_60', label:'再訪保証60日', price:18000 }
+          ],
+          calc(inputs, common) {
+            const area = clamp(parseFloat(inputs.area_m2||0), 10, 20000);
+            const base = area <= 50 ? 25000 : 25000 + (area - 50) * 300;
+            const sevMul = { light:1.0, mid:1.3, heavy:1.6 }[inputs.severity||'light'] || 1.0;
+            const propMul = common.propertyMultiplier[inputs.propertyType] || 1;
+            const timeMul = common.timeBandMultiplier[inputs.timeBand] || 1;
+
+            let subtotal = base * sevMul * propMul * timeMul;
+
+            const distance = Math.max(0, parseFloat(inputs.distanceKm||0));
+            const distanceFee = distance * common.distanceRatePerKm;
+
+            let optionsFee = 0;
+            if (inputs.opt_warranty_30) optionsFee += 10000;
+            if (inputs.opt_warranty_60) optionsFee += 18000;
+
+            let preMin = subtotal + distanceFee + optionsFee;
+            preMin = Math.max(preMin, this.minFee);
+
+            const tax = Math.round(preMin * common.taxRate);
+            const total = preMin + tax;
+
+            const lvl = (inputs.propertyType==='住宅' && area<=120 && (inputs.severity==='light'||inputs.severity==='mid') && inputs.care==='none') ? 'A'
+                       : ((inputs.propertyType==='飲食' && inputs.severity==='heavy') ? 'C' : 'B');
+
+            // range for B
+            const range = (lvl==='B') ? { low: Math.round(total*0.90), high: Math.round(total*1.20) } : null;
+
+            return {
+              level: lvl,
+              subtotal: preMin - tax,
+              tax, total,
+              distanceFee, optionsFee,
+              breakdown: [
+                { label:`基本（〜50㎡は25,000）`, amount: base },
+                { label:`被害度倍率 ×${sevMul.toFixed(2)}`, multiplier: sevMul },
+                { label:`用途倍率 ×${propMul.toFixed(2)}`, multiplier: propMul },
+                { label:`時間帯倍率 ×${timeMul.toFixed(2)}`, multiplier: timeMul },
+                (distanceFee?{ label:`出張費（${distance}km）`, amount: distanceFee }:null),
+                (optionsFee?{ label:'オプション', amount: optionsFee }:null),
+                { label:'税込（10%）', amount: tax }
+              ].filter(Boolean),
+              range
+            };
+          }
+        },
+        shiroari: {
+          label: 'シロアリ（予防・駆除）',
+          minFee: 100000,
+          fields: [
+            { id:'type', label:'施工タイプ', type:'select', required:true, options:[
+              { label:'予防（薬剤）', value:'prev_drug', unit:2000 },
+              { label:'駆除（薬剤）', value:'exterm_drug', unit:3000 }
+            ]},
+            { id:'method', label:'工法', type:'select', required:true, options:[
+              { label:'薬剤散布', value:'spray', mul:1.0 },
+              { label:'ベイト', value:'bait', mul:1.2 }
+            ]},
+            { id:'area_m2', label:'延床（㎡）', type:'number', min:20, max:300, step:1, required:true, placeholder:'120' },
+            { id:'foundation', label:'基礎', type:'select', required:true, options:[
+              { label:'布', value:'strip', mul:1.0 },
+              { label:'ベタ', value:'slab', mul:1.1 }
+            ]},
+            { id:'warranty_years', label:'保証', type:'select', required:true, options:[
+              { label:'3年', value:'3y', mul:1.0 },
+              { label:'5年', value:'5y', mul:1.15 },
+              { label:'10年', value:'10y', mul:1.45 }
+            ]},
+            { id:'narrow', label:'床下狭小（<40cm）', type:'select', required:true, options:[
+              { label:'なし', value:'no' },
+              { label:'あり', value:'yes' }
+            ]},
+            { id:'hatch', label:'点検口新設', type:'select', required:true, options:[
+              { label:'不要', value:'no' },
+              { label:'必要', value:'yes' }
+            ]}
+          ],
+          options: [],
+          calc(inputs, common) {
+            const area = clamp(parseFloat(inputs.area_m2||0), 20, 20000);
+            const unit = { prev_drug:2000, exterm_drug:3000 }[inputs.type||'prev_drug'] || 2000;
+            const methodMul = { spray:1.0, bait:1.2 }[inputs.method||'spray'] || 1.0;
+            const foundationMul = { strip:1.0, slab:1.1 }[inputs.foundation||'strip'] || 1.0;
+            const warrantyMul = { '3y':1.0, '5y':1.15, '10y':1.45 }[inputs.warranty_years||'3y'] || 1.0;
+            const propMul = common.propertyMultiplier[inputs.propertyType] || 1.0;
+            const timeMul = common.timeBandMultiplier[inputs.timeBand] || 1.0;
+
+            let base = area * unit;
+            let subtotal = base * methodMul * foundationMul * warrantyMul * propMul * timeMul;
+
+            const narrowAdd = (inputs.narrow==='yes') ? 10000 : 0;
+            const hatchAdd = (inputs.hatch==='yes') ? 15000 : 0;
+            subtotal += narrowAdd + hatchAdd;
+
+            const distance = Math.max(0, parseFloat(inputs.distanceKm||0));
+            const distanceFee = distance * common.distanceRatePerKm;
+
+            let preMin = subtotal + distanceFee;
+            preMin = Math.max(preMin, this.minFee);
+
+            const tax = Math.round(preMin * common.taxRate);
+            const total = preMin + tax;
+
+            // Level rules
+            let lvl = 'B';
+            if (inputs.type==='prev_drug' && inputs.method==='spray' && inputs.foundation==='strip' && area<=150 && inputs.narrow==='no' && inputs.hatch==='no') {
+              lvl = 'A';
+            } else if (area > 180 && inputs.narrow==='yes') {
+              lvl = 'C';
+            }
+
+            return {
+              level: lvl,
+              subtotal: preMin - tax,
+              tax, total,
+              distanceFee,
+              breakdown: [
+                { label:`基本（${area}㎡ × ¥${unit.toLocaleString()}）`, amount: base },
+                { label:`工法倍率 ×${methodMul.toFixed(2)}`, multiplier: methodMul },
+                { label:`基礎倍率 ×${foundationMul.toFixed(2)}`, multiplier: foundationMul },
+                { label:`保証倍率 ×${warrantyMul.toFixed(2)}`, multiplier: warrantyMul },
+                { label:`用途倍率 ×${propMul.toFixed(2)}`, multiplier: propMul },
+                { label:`時間帯倍率 ×${timeMul.toFixed(2)}`, multiplier: timeMul },
+                (narrowAdd?{ label:'床下狭小', amount: narrowAdd }:null),
+                (hatchAdd?{ label:'点検口新設', amount: hatchAdd }:null),
+                (distanceFee?{ label:`出張費（${distance}km）`, amount: distanceFee }:null),
+                { label:'税込（10%）', amount: tax }
+              ].filter(Boolean),
+              range: null
+            };
+          }
+        }
+      };
+
+      // DOM refs
+      const el = (id) => document.getElementById(id);
+      const serviceEl = el('service');
+      const propertyTypeEl = el('propertyType');
+      const timeBandEl = el('timeBand');
+      const distanceKmEl = el('distanceKm');
+      const addressEl = el('address');
+      const preferredDatetimeEl = el('preferredDatetime');
+      const categoryFieldsEl = el('categoryFields');
+      const photosEl = el('photos');
+      const photoPreviewEl = el('photoPreview');
+      const nameEl = el('name');
+      const telEl = el('tel');
+      const emailEl = el('email');
+
+      const breakdownEl = el('breakdown');
+      const totalLabelEl = el('totalLabel');
+      const totalAmountEl = el('totalAmount');
+      const ctaPrimaryEl = el('ctaPrimary');
+      const ctaSecondaryEl = el('ctaSecondary');
+      const levelPillEl = el('levelPill');
+      const progressBarEl = el('progressBar');
+      const noteTextEl = el('noteText');
+
+      // Mobile bar
+      const barLabelEl = el('barLabel');
+      const barAmountEl = el('barAmount');
+      const barLevelEl = el('barLevel');
+      const barCtaEl = el('barCta');
+
+      let quoteStartedFired = false;
+
+      function track(eventName, payload={}) {
+        const stamped = { event: eventName, ts: new Date().toISOString(), ...payload };
+        console.log('[GTM demo]', stamped);
+      }
+
+      // Build dynamic fields per category
+      function buildCategoryFields(key) {
+        categoryFieldsEl.innerHTML = '';
+        const cfg = CATEGORIES[key];
+        if (!cfg) return;
+
+        const wrap = document.createElement('div');
+
+        const h3 = document.createElement('h3');
+        h3.textContent = '条件入力（' + cfg.label + '）';
+        wrap.appendChild(h3);
+
+        cfg.fields.forEach(f => {
+          const field = document.createElement('div');
+          field.className = 'field';
+          const id = 'f_' + f.id;
+
+          const label = document.createElement('label');
+          label.setAttribute('for', id);
+          label.textContent = f.label + (f.required?'':'');
+          field.appendChild(label);
+
+          let input;
+          if (f.type === 'select') {
+            input = document.createElement('select');
+            f.options.forEach(opt => {
+              const o = document.createElement('option');
+              o.value = opt.value || opt.label;
+              o.textContent = opt.label;
+              input.appendChild(o);
+            });
+          } else if (f.type === 'number') {
+            input = document.createElement('input');
+            input.type = 'number';
+            if (f.min!=null) input.min = f.min;
+            if (f.max!=null) input.max = f.max;
+            if (f.step!=null) input.step = f.step;
+            if (f.placeholder) input.placeholder = f.placeholder;
+          } else {
+            input = document.createElement('input');
+            input.type = 'text';
+          }
+          input.id = id; input.name = f.id; if (f.required) input.required = true;
+          field.appendChild(input);
+          wrap.appendChild(field);
+        });
+
+        if (cfg.options && cfg.options.length) {
+          const fieldset = document.createElement('fieldset');
+          const legend = document.createElement('legend'); legend.textContent = 'オプション';
+          fieldset.appendChild(legend);
+          cfg.options.forEach(o => {
+            const div = document.createElement('div'); div.className = 'field';
+            const id = 'opt_' + o.id;
+            const label = document.createElement('label'); label.setAttribute('for', id); label.textContent = `${o.label}（+${fmtJPY(o.price)}）`;
+            const input = document.createElement('input'); input.type = 'checkbox'; input.id = id; input.name = id;
+            div.appendChild(input); div.appendChild(label); fieldset.appendChild(div);
+          });
+          wrap.appendChild(fieldset);
+        }
+
+        categoryFieldsEl.appendChild(wrap);
+      }
+
+      function gatherInputs() {
+        const service = serviceEl.value;
+        const common = {
+          propertyType: propertyTypeEl.value,
+          timeBand: timeBandEl.value,
+          distanceKm: distanceKmEl.value,
+          address: addressEl.value,
+          preferredDatetime: preferredDatetimeEl.value,
+        };
+        const cfg = CATEGORIES[service];
+        const inputs = { ...common };
+        if (cfg) {
+          cfg.fields.forEach(f => {
+            const v = (document.getElementById('f_'+f.id) || {}).value;
+            inputs[f.id] = v;
+          });
+          if (cfg.options) {
+            cfg.options.forEach(o => {
+              inputs['opt_'+o.id] = (document.getElementById('opt_'+o.id) || {}).checked || false;
+            });
+          }
+        }
+        // Customer
+        inputs.customer = { name: nameEl.value, tel: telEl.value, email: emailEl.value };
+        // Photos (names only for demo)
+        inputs.photos = Array.from(photosEl.files || []).map(f => ({ name: f.name, size: f.size }));
+        return { service, inputs };
+      }
+
+      function computeAndRender() {
+        const { service, inputs } = gatherInputs();
+        if (!service) { renderEmpty(); return; }
+        const cfg = CATEGORIES[service];
+        const calc = cfg.calc({ ...inputs, ...inputs }, { ...COMMON, propertyMultiplier: COMMON.propertyMultiplier, timeBandMultiplier: COMMON.timeBandMultiplier });
+
+        // Progress (count required fields + commons)
+        const requiredFields = [propertyTypeEl, timeBandEl, distanceKmEl, nameEl, telEl, emailEl];
+        cfg.fields.forEach(f => { if (f.required) requiredFields.push(document.getElementById('f_'+f.id)); });
+        const totalReq = requiredFields.length;
+        const filled = requiredFields.filter(x => x && x.value && String(x.value).trim().length>0).length;
+        progressBarEl.style.width = Math.round((filled/Math.max(1,totalReq))*100) + '%';
+
+        // Render quote type (was A/B/C)
+        const typeLabel = (calc.level==='A') ? '確定見積' : (calc.level==='B') ? '概算レンジ' : '現地調査';
+        levelPillEl.textContent = typeLabel;
+        levelPillEl.className = 'level-pill level-' + calc.level;
+        barLevelEl.textContent = typeLabel;
+        barLevelEl.className = 'bar-level level-pill level-' + calc.level;
+
+        // Render breakdown
+        breakdownEl.innerHTML = '';
+        calc.breakdown.forEach(item => {
+          const li = document.createElement('li');
+          const left = document.createElement('span');
+          left.textContent = item.label;
+          const right = document.createElement('span');
+          right.innerHTML = item.amount!=null ? `<strong>${fmtJPY(item.amount)}</strong>` : `<small>× ${item.multiplier?.toFixed(2)}</small>`;
+          li.appendChild(left); li.appendChild(right); breakdownEl.appendChild(li);
+        });
+
+        // Render total and CTAs per level
+        totalAmountEl.textContent = fmtJPY(calc.total);
+        barAmountEl.textContent = fmtJPY(calc.total);
+
+        if (calc.level==='A') {
+          totalLabelEl.textContent = '総額（税込）';
+          ctaPrimaryEl.textContent = '予約へ進む（デモ）';
+          ctaSecondaryEl.textContent = '内金の案内（デモ）';
+          noteTextEl.textContent = 'このまま予約に進めます。内金は当日作業費に充当されます。';
+          barCtaEl.textContent = '予約（デモ）';
+        } else if (calc.level==='B') {
+          totalLabelEl.textContent = '概算（±レンジ）';
+          const low = calc.range?.low || Math.round(calc.total*0.90);
+          const high = calc.range?.high || Math.round(calc.total*1.20);
+          totalAmountEl.textContent = `${fmtJPY(low)} 〜 ${fmtJPY(high)}`;
+          barAmountEl.textContent = `${fmtJPY(low)}〜${fmtJPY(high)}`;
+          ctaPrimaryEl.textContent = '写真を追加';
+          ctaSecondaryEl.textContent = '調査を予約（デモ）';
+          noteTextEl.textContent = '±レンジでのご案内です。写真の追加で精度が上がります。';
+          barCtaEl.textContent = '調査（デモ）';
+        } else {
+          totalLabelEl.textContent = '最低料金（現地調査）';
+          const minFee = CATEGORIES[service].minFee;
+          totalAmountEl.textContent = fmtJPY(minFee);
+          barAmountEl.textContent = fmtJPY(minFee);
+          ctaPrimaryEl.textContent = '現地調査を予約（デモ）';
+          ctaSecondaryEl.textContent = '担当に相談（デモ）';
+          noteTextEl.textContent = '現地調査で確定見積をご案内します。デポ金は当日に充当されます。';
+          barCtaEl.textContent = '調査（デモ）';
+        }
+
+        if (!quoteStartedFired) {
+          quoteStartedFired = true;
+          track('quote_started', { service_code: service });
+        }
+        track('quote_generated', { value: (calc.range?Math.round((calc.range.low+calc.range.high)/2):calc.total), level: calc.level, service_code: service });
+      }
+
+      function renderEmpty() {
+        progressBarEl.style.width = '0%';
+        breakdownEl.innerHTML = '';
+        totalAmountEl.textContent = '—';
+        barAmountEl.textContent = '—';
+        levelPillEl.textContent = '—';
+        levelPillEl.className = 'level-pill';
+        barLevelEl.textContent = '—';
+        barLevelEl.className = 'bar-level level-pill';
+        ctaPrimaryEl.textContent = '—';
+        ctaSecondaryEl.textContent = '—';
+      }
+
+      // Photos preview
+      photosEl.addEventListener('change', () => {
+        photoPreviewEl.innerHTML = '';
+        Array.from(photosEl.files||[]).slice(0,8).forEach(file => {
+          const div = document.createElement('div'); div.className = 'thumb';
+          const img = document.createElement('img');
+          const reader = new FileReader();
+          reader.onload = (e) => { img.src = e.target.result; };
+          reader.readAsDataURL(file);
+          div.appendChild(img); photoPreviewEl.appendChild(div);
+        });
+      });
+
+      // Event wiring
+      function wireAll() {
+        [serviceEl, propertyTypeEl, timeBandEl, distanceKmEl, addressEl, preferredDatetimeEl, nameEl, telEl, emailEl].forEach(elm => {
+          elm.addEventListener('input', computeAndRender);
+          elm.addEventListener('change', computeAndRender);
+        });
+
+        serviceEl.addEventListener('change', () => {
+          const key = serviceEl.value;
+          buildCategoryFields(key);
+          // bind newly added fields
+          computeAndRender();
+          // Attach listeners for dynamic inputs
+          const cfg = CATEGORIES[key];
+          if (cfg) {
+            cfg.fields.forEach(f => {
+              const elm = document.getElementById('f_'+f.id);
+              if (elm) { elm.addEventListener('input', computeAndRender); elm.addEventListener('change', computeAndRender); }
+            });
+            (cfg.options||[]).forEach(o => {
+              const elm = document.getElementById('opt_'+o.id);
+              if (elm) { elm.addEventListener('input', computeAndRender); elm.addEventListener('change', computeAndRender); }
+            });
+          }
+        });
+
+        // CTA handlers (demo only)
+        ctaPrimaryEl.addEventListener('click', () => {
+          const { service } = gatherInputs();
+          track('reservation_clicked', { service_code: service });
+          alert('デモ：このボタンのクリックを計測します。実装では予約UIへ遷移。');
+        });
+        ctaSecondaryEl.addEventListener('click', () => {
+          const { service } = gatherInputs();
+          track('survey_clicked', { service_code: service });
+          alert('デモ：このボタンのクリックを計測します。実装では調査予約/内金UIへ。');
+        });
+        barCtaEl.addEventListener('click', () => ctaPrimaryEl.click());
+      }
+
+      // Init
+      wireAll();
+      renderEmpty();
+    </script>
+  </body>
+</html>
